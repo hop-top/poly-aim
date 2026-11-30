@@ -36,6 +36,17 @@ final class ModelsDevSource
         }
         $raw = json_decode($bytes, true, flags: JSON_THROW_ON_ERROR);
 
+        return self::decode($raw);
+    }
+
+    /**
+     * Build the provider map from a decoded api.json payload.
+     *
+     * @param array<array-key, array<string, mixed>> $raw
+     * @return array<string, Provider>
+     */
+    public static function decode(array $raw): array
+    {
         $out = [];
         foreach ($raw as $pid => $pdata) {
             $models = [];
