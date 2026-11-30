@@ -11,7 +11,7 @@ echo "    ok"
 echo "==> Python"
 # pyproject.toml exposes pytest via the [test] optional-dependency group;
 # bare `uv run pytest` cannot find pytest without --extra test.
-( cd py && uv run --extra test pytest tests/test_query_vectors.py -q )
+( cd py && uv run --extra test pytest tests/test_query_vectors.py tests/test_overlay_vectors.py -q )
 echo "    ok"
 
 echo "==> TypeScript"
