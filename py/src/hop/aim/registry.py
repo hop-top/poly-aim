@@ -2,8 +2,20 @@
 
 from __future__ import annotations
 
+import os
 from typing import Optional
 
+from .overlay import (
+    MAX_OVERLAY_SIZE,
+    OVERLAY_ENV,
+    OVERLAY_OFF,
+    OverlayInvalidError,
+    OverlayNotFoundError,
+    OverlayResult,
+    default_overlay_path,
+    merge_overlay,
+    parse_overlay,
+)
 from .query import parse_query
 from .source import ModelsDevSource
 from .types import Filter, Model, Provider
@@ -63,17 +75,78 @@ def _matches_filter(m: Model, f: Filter) -> bool:
 class Registry:
     """Async registry providing access to models.dev provider/model data."""
 
-    def __init__(self, url: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        url: Optional[str] = None,
+        overlay: str | None = None,
+    ) -> None:
+        """Create a registry.
+
+        overlay: path of a local model overlay merged over the catalog.
+        A missing file raises OverlayNotFoundError on load; an invalid one
+        never fails a load (see overlay_error). Pass "default" to use the
+        file in the XDG config dir (missing is fine), honouring $AIM_OVERLAY;
+        "off" or None disables the overlay.
+        """
         self._source = ModelsDevSource(url=url) if url else ModelsDevSource()
         self._cache: Optional[dict[str, Provider]] = None
+        self._overlay_spec = overlay
+        self.overlay_path: str | None = None
+        self.overlay_error: OverlayInvalidError | None = None
+        self.overlay_result: OverlayResult | None = None
+
+    def _resolve_overlay(self) -> tuple[str | None, bool]:
+        """Return (path, explicit) for the overlay, or (None, False)."""
+        spec = self._overlay_spec
+        if spec is None or spec.lower() == OVERLAY_OFF:
+            return None, False
+        if spec == "default":
+            env = os.environ.get(OVERLAY_ENV, "")
+            if env:
+                if env.lower() == OVERLAY_OFF:
+                    return None, False
+                return env, True
+            return default_overlay_path(), False
+        return spec, True
+
+    def _apply_overlay(self, catalog: dict[str, Provider]) -> dict[str, Provider]:
+        self.overlay_path = None
+        self.overlay_error = None
+        self.overlay_result = None
+        path, explicit = self._resolve_overlay()
+        if path is None:
+            return catalog
+        self.overlay_path = path
+        try:
+            with open(path, "rb") as f:
+                body = f.read(MAX_OVERLAY_SIZE + 1)
+        except FileNotFoundError:
+            if explicit:
+                raise OverlayNotFoundError(f"aim: overlay not found: {path}")
+            return catalog
+        except OSError as e:
+            self.overlay_error = OverlayInvalidError(f"aim: read {path}: {e}")
+            return catalog
+        if len(body) > MAX_OVERLAY_SIZE:
+            self.overlay_error = OverlayInvalidError(
+                f"aim: {path} exceeds max size ({MAX_OVERLAY_SIZE} bytes)"
+            )
+            return catalog
+        try:
+            overlay = parse_overlay(body)
+        except OverlayInvalidError as e:
+            self.overlay_error = e
+            return catalog
+        merged, self.overlay_result = merge_overlay(catalog, overlay)
+        return merged
 
     async def refresh(self) -> None:
         """Force re-fetch from source."""
-        self._cache = await self._source.fetch()
+        self._cache = self._apply_overlay(await self._source.fetch())
 
     async def _load(self) -> dict[str, Provider]:
         if self._cache is None:
-            self._cache = await self._source.fetch()
+            self._cache = self._apply_overlay(await self._source.fetch())
         return self._cache
 
     async def providers(self) -> list[Provider]:
