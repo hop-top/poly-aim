@@ -29,6 +29,7 @@ Module: `hop.top/aim` · Go 1.26+ · MIT.
 | Embed aim in your own code | [Embed aim as a library](docs/manual/library.md) |
 | Look up a command or flag | [Commands reference](docs/manual/commands.md) |
 | Filter models with the query DSL | [Query syntax](docs/manual/query-syntax.md) |
+| Add local models (Ollama, llama.cpp, mlx) | [Add local models](docs/manual/local-models.md) |
 | Debug a failure | [Troubleshooting](docs/manual/troubleshooting.md) |
 
 ## 30-second quickstart

@@ -21,7 +21,13 @@ aim inherits kit's persistent flags. Most are hidden under `--help-all`.
 | `--quiet` | Suppress non-essential output |
 | `-V` / `--verbose` | Increase log verbosity (repeatable) |
 | `--api-version <X.Y>` | Negotiate schema version (rejects unsupported) |
+| `--overlay <path\|url\|off>` | Merge a [local model overlay](local-models.md) over the catalog (env: `AIM_OVERLAY`). Default: `<config-home>/hop/aim/overlay.json` when it exists |
 | `--dry-run` | Preview side effects without applying (where supported) |
+
+`--overlay` applies to `list`, `show`, `providers`, `query`, `overlay show`
+and `status`. A missing explicit overlay file is an `AIM_OVERLAY_NOT_FOUND`
+error (exit 3); an invalid overlay only adds a warning and the catalog
+is used unchanged.
 
 Run `aim --help` for the visible set, `aim --help-all` for everything.
 
@@ -100,6 +106,21 @@ running the query — no cache read, no network call. Useful for
 agents that want to validate DSL shape before executing. Invalid
 expressions still flow through the `INVALID_QUERY` envelope.
 
+### Check the local overlay — `aim overlay show`
+
+```sh
+aim overlay show
+aim overlay show --overlay ./local-models.json --format json
+```
+
+Read-only, idempotent. Resolves the overlay (`--overlay`, then
+`AIM_OVERLAY`, then the default file), reads it (a URL is fetched),
+validates it and lists the providers and models it adds. Unlike the
+read commands it fails on an invalid overlay (`AIM_OVERLAY_INVALID`,
+exit 2) and on a missing explicit file (`AIM_OVERLAY_NOT_FOUND`, exit
+3); with the default file absent it reports `loaded: false` and exits 0.
+Guide: [local-models.md](local-models.md).
+
 ## Writes
 
 ### Refresh the cache — `aim refresh`
@@ -141,8 +162,8 @@ aim status --show-sensitive    # include redacted env values
 
 Read-only, idempotent. Returns kit-shipped sections (`profile`, `env`,
 `workspace`, `auth`, `effective-config`, `kit-annotations`) and
-aim-shipped sections (`cache`, `source`, `source-breaker`, `identity`,
-`paths`, `environment`).
+aim-shipped sections (`cache`, `source`, `source-breaker`, `overlay`,
+`identity`, `paths`, `environment`).
 
 Honors the env-key allowlist documented in [12-factor conformance](../12-factor-conformance.md).
 
@@ -156,9 +177,11 @@ Honors the env-key allowlist documented in [12-factor conformance](../12-factor-
 | `aim show` | read | yes |
 | `aim providers` | read | yes |
 | `aim query` | read | yes |
+| `aim overlay show` | read | yes |
 | `aim refresh` | write (cache dir) | yes |
 
-aim never writes outside its XDG cache directory. Per-leaf annotations
+aim never writes outside its XDG cache directory; it only reads the
+overlay file. Per-leaf annotations
 are exposed in `aim spec --format json`.
 
 ## Error envelope
@@ -184,8 +207,8 @@ The process exits with the envelope's `exit_code`:
 |------|-------|-----------|
 | 0 | success | — |
 | 1 | general | `AIM_CACHE_CORRUPT`, unclassified errors |
-| 2 | usage | `INVALID_QUERY`, `AIM_INVALID_FLAG` |
-| 3 | not-found | `NOT_FOUND` |
+| 2 | usage | `INVALID_QUERY`, `AIM_INVALID_FLAG`, `AIM_OVERLAY_INVALID` |
+| 3 | not-found | `NOT_FOUND`, `AIM_OVERLAY_NOT_FOUND` |
 | 4 | conflict | `AIM_CACHE_LOCKED` |
 | 6 | transient (retry) | `AIM_NETWORK`, `AIM_SOURCE_UNAVAILABLE` |
 
@@ -193,6 +216,7 @@ The process exits with the envelope's `exit_code`:
 
 - [Get started](getting-started.md) — first-run walkthrough.
 - [Query syntax](query-syntax.md) — DSL grammar.
+- [Add local models](local-models.md) — the overlay file.
 - [Drive aim from an agent](agent.md) — schema pinning, error codes.
 - [Embed aim as a library](library.md) — programmatic API.
 - [Configuration](configuration.md) — env vars and flag overrides.
