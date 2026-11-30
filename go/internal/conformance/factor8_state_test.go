@@ -47,6 +47,7 @@ func TestFactor8State(t *testing.T) {
 		"paths":          false,
 		"environment":    false,
 		"source-breaker": false,
+		"overlay":        false,
 		// kit-shipped (priority 100-600):
 		"profile":          false,
 		"env":              false,
