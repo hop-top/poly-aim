@@ -55,7 +55,7 @@ install-py:
 # --- TypeScript (node native test runner) ---
 
 test-ts:
-	cd ts && node --experimental-strip-types --test src/query_vectors.test.ts
+	cd ts && node --experimental-strip-types --test src/query_vectors.test.ts src/overlay_vectors.test.ts
 
 # Lint via tsc strict mode. Local devDep first; falls back to global tsc.
 lint-ts: install-ts

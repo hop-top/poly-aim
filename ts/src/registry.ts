@@ -1,6 +1,14 @@
 import type { Filter, Model, Provider } from './types.ts'
 import { ModelsDevSource } from './source.ts'
 import { parseQuery } from './query.ts'
+import {
+  OverlayInvalidError,
+  OverlayNotFoundError,
+  mergeOverlay,
+  parseOverlay,
+  resolveOverlay,
+} from './overlay.ts'
+import type { OverlayResult } from './overlay.ts'
 
 // NOTE: XDG cache is skipped for the TS port — uses in-memory cache only
 // (fetch once per Registry instance). See spec/xdg.md for XDG algorithm
@@ -8,27 +16,79 @@ import { parseQuery } from './query.ts'
 
 export interface RegistryOptions {
   url?: string
+  /**
+   * Local model overlay merged over the catalog: a file path, "default"
+   * (the XDG config file, honouring AIM_OVERLAY) or "off". An explicit
+   * missing file rejects with OverlayNotFoundError on load; an invalid
+   * overlay never fails a load (see overlayError). Node only.
+   */
+  overlay?: string
 }
 
 /** Registry provides access to the models.dev provider/model data. */
 export class Registry {
   private readonly source: ModelsDevSource
   private cache: Record<string, Provider> | null = null
+  private readonly overlaySpec: string | undefined
+
+  /** Set after a load when an overlay file was found but is invalid. */
+  overlayError: OverlayInvalidError | undefined
+  /** Set after a load when an overlay was merged. */
+  overlayResult: OverlayResult | undefined
+  /** Path of the overlay used by the last load, if any. */
+  overlayPath: string | undefined
 
   constructor(opts: RegistryOptions = {}) {
     this.source = new ModelsDevSource({ url: opts.url })
+    this.overlaySpec = opts.overlay
   }
 
   /** refresh forces a re-fetch from the source. */
   async refresh(): Promise<void> {
-    this.cache = await this.source.fetch()
+    this.cache = await this.applyOverlay(await this.source.fetch())
   }
 
   private async load(): Promise<Record<string, Provider>> {
     if (!this.cache) {
-      this.cache = await this.source.fetch()
+      this.cache = await this.applyOverlay(await this.source.fetch())
     }
     return this.cache
+  }
+
+  private async applyOverlay(
+    catalog: Record<string, Provider>,
+  ): Promise<Record<string, Provider>> {
+    this.overlayError = undefined
+    this.overlayResult = undefined
+    this.overlayPath = undefined
+    const target = await resolveOverlay(this.overlaySpec)
+    if (!target) return catalog
+    this.overlayPath = target.path
+    const { readFile } = await import('node:fs/promises')
+    let body: string
+    try {
+      body = await readFile(target.path, 'utf8')
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
+        if (target.explicit) {
+          throw new OverlayNotFoundError(`aim: overlay not found: ${target.path}`)
+        }
+        return catalog
+      }
+      this.overlayError = new OverlayInvalidError(`aim: read ${target.path}: ${(e as Error).message}`)
+      return catalog
+    }
+    try {
+      const { merged, result } = mergeOverlay(catalog, parseOverlay(body))
+      this.overlayResult = result
+      return merged
+    } catch (e) {
+      if (e instanceof OverlayInvalidError) {
+        this.overlayError = e
+        return catalog
+      }
+      throw e
+    }
   }
 
   /** providers returns all providers. */

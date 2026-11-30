@@ -16,8 +16,8 @@ echo "    ok"
 
 echo "==> TypeScript"
 # Node >=22 supports --experimental-strip-types for .ts test files.
-# If on older Node, swap to: npx -y tsx --test src/query_vectors.test.ts
-( cd ts && node --experimental-strip-types --test src/query_vectors.test.ts )
+# If on older Node, swap to: npx -y tsx --test src/query_vectors.test.ts src/overlay_vectors.test.ts
+( cd ts && node --experimental-strip-types --test src/query_vectors.test.ts src/overlay_vectors.test.ts )
 echo "    ok"
 
 echo "==> Rust"
