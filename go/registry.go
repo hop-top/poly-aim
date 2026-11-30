@@ -3,6 +3,7 @@ package aim
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 	"sync"
@@ -26,6 +27,13 @@ type Registry struct {
 	// cacheOpts are applied to the Cache when it is built lazily.
 	cacheOpts []CacheOption
 
+	// overlay is where the local overlay is read from; the zero value
+	// (Disabled) leaves the registry a pure catalog.
+	overlay       OverlaySpec
+	overlayClient *http.Client
+	overlayStatus OverlayStatus
+	overlayKeys   map[string]struct{} // "provider/model" entries from the overlay
+
 	mu        sync.RWMutex
 	providers map[string]*Provider // nil until first fetch
 	fetchedAt time.Time
@@ -48,6 +56,38 @@ func WithCacheOpts(opts ...CacheOption) Option {
 	return func(r *Registry) { r.cacheOpts = append(r.cacheOpts, opts...) }
 }
 
+// WithOverlay merges the local overlay described by spec over the catalog
+// on every load. See [OverlaySpec] and [ResolveOverlay].
+func WithOverlay(spec OverlaySpec) Option {
+	return func(r *Registry) { r.overlay = spec }
+}
+
+// WithOverlayFile merges the overlay at location (a file path or an
+// http(s) URL) over the catalog. The location is explicit: a missing file
+// makes loads fail with [ErrOverlayNotFound]. A present but invalid
+// overlay never fails a load; see [Registry.Overlay].
+func WithOverlayFile(location string) Option {
+	return WithOverlay(OverlaySpec{Location: location, Origin: OverlayOriginFlag, Explicit: true})
+}
+
+// WithDefaultOverlay merges the default overlay file
+// ([DefaultOverlayPath]) when it exists. It honours $AIM_OVERLAY like the
+// CLI: a set value names an explicit overlay, "off" disables it.
+func WithDefaultOverlay() Option {
+	return func(r *Registry) {
+		spec, err := ResolveOverlay("")
+		if err != nil {
+			return
+		}
+		r.overlay = spec
+	}
+}
+
+// WithOverlayClient sets the HTTP client used to fetch a URL overlay.
+func WithOverlayClient(c *http.Client) Option {
+	return func(r *Registry) { r.overlayClient = c }
+}
+
 // NewRegistry creates a Registry with sensible defaults.
 // Default source: [ModelsDevSource].
 // Default cache: XDG cache at {xdg.CacheDir("hop")}/aim/ with 24 h TTL.
@@ -66,6 +106,10 @@ func NewRegistry(opts ...Option) *Registry {
 func (r *Registry) Refresh(ctx context.Context) error {
 	c := r.getCache()
 	providers, err := c.Refresh(ctx, true)
+	if err != nil {
+		return fmt.Errorf("aim: refresh: %w", err)
+	}
+	providers, err = r.applyOverlay(ctx, providers)
 	if err != nil {
 		return fmt.Errorf("aim: refresh: %w", err)
 	}
@@ -167,11 +211,69 @@ func (r *Registry) ensureLoaded(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("aim: load: %w", err)
 	}
+	providers, err = r.applyOverlay(ctx, providers)
+	if err != nil {
+		return fmt.Errorf("aim: load: %w", err)
+	}
 	r.mu.Lock()
 	r.providers = providers
 	r.fetchedAt = time.Now()
 	r.mu.Unlock()
 	return nil
+}
+
+// applyOverlay merges the configured overlay into catalog and records the
+// outcome for [Registry.Overlay]. An invalid overlay leaves the catalog as
+// is; only an explicit, missing overlay file is an error.
+func (r *Registry) applyOverlay(ctx context.Context, catalog map[string]*Provider) (map[string]*Provider, error) {
+	r.mu.RLock()
+	spec, client := r.overlay, r.overlayClient
+	r.mu.RUnlock()
+
+	overlay, st, err := LoadOverlay(ctx, spec, client)
+	if err != nil {
+		r.mu.Lock()
+		r.overlayStatus = st
+		r.mu.Unlock()
+		return nil, err
+	}
+	merged := catalog
+	keys := map[string]struct{}{}
+	if st.Loaded {
+		var res OverlayStatus
+		merged, res = MergeOverlay(catalog, overlay)
+		st.Warnings = res.Warnings
+		for _, k := range res.Models {
+			keys[k] = struct{}{}
+		}
+	}
+	r.mu.Lock()
+	r.overlayStatus = st
+	r.overlayKeys = keys
+	r.mu.Unlock()
+	return merged, nil
+}
+
+// Overlay returns the outcome of the last overlay load: where it was read
+// from, whether it loaded, why not, and what it contributed. Before the
+// first load it reports only the configured location.
+func (r *Registry) Overlay() OverlayStatus {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	st := r.overlayStatus
+	if st.Location == "" && st.Origin == "" {
+		st = newOverlayStatus(r.overlay)
+	}
+	return st
+}
+
+// FromOverlay reports whether the model providerID/modelID comes from the
+// overlay (added by it, or replaced by it).
+func (r *Registry) FromOverlay(providerID, modelID string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	_, ok := r.overlayKeys[providerID+"/"+modelID]
+	return ok
 }
 
 // getCache returns the Registry's Cache, building it lazily on first use.
