@@ -221,10 +221,7 @@ fn matches(m: &Model, f: &Filter) -> bool {
             return false;
         }
     }
-    if !f.query.is_empty() && !query_match(m, &f.query) {
-        return false;
-    }
-    true
+    f.query.is_empty() || query_match(m, &f.query)
 }
 
 fn subset(need: &[String], have: &[String]) -> bool {
