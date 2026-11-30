@@ -1,0 +1,538 @@
+{
+  "catalog": "api-fixture.json",
+  "cases": [
+    {
+      "description": "empty overlay leaves the catalog unchanged",
+      "overlay": {},
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": []
+      }
+    },
+    {
+      "description": "new provider is added with its models",
+      "overlay": {
+        "m3": {
+          "id": "m3",
+          "name": "m3 local",
+          "api": "http://127.0.0.1:11435/v1",
+          "npm": "@ai-sdk/openai-compatible",
+          "models": {
+            "qwen3:8b": {
+              "id": "qwen3:8b",
+              "name": "Qwen3 8B",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": true,
+              "limit": {
+                "context": 32768
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "m3"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "m3/qwen3:8b",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "m3/qwen3:8b"
+        ],
+        "provider_fields": {
+          "m3": {
+            "name": "m3 local",
+            "api": "http://127.0.0.1:11435/v1"
+          }
+        },
+        "model_fields": {
+          "m3/qwen3:8b": {
+            "name": "Qwen3 8B",
+            "tool_call": true,
+            "limit_context": 32768
+          }
+        },
+        "local": {
+          "m3": true,
+          "openai": false,
+          "ollama": true
+        }
+      }
+    },
+    {
+      "description": "new provider on a remote host is not local",
+      "overlay": {
+        "gw": {
+          "id": "gw",
+          "name": "gateway",
+          "api": "https://gw.example.com/v1",
+          "models": {
+            "x": {
+              "id": "x",
+              "name": "x",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": true,
+              "limit": {
+                "context": 32768
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "gw"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "gw/x",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "gw/x"
+        ],
+        "local": {
+          "gw": false
+        }
+      }
+    },
+    {
+      "description": "new provider without api is not local",
+      "overlay": {
+        "noapi": {
+          "models": {
+            "x": {
+              "id": "x",
+              "name": "x",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": true,
+              "limit": {
+                "context": 32768
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "noapi"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "noapi/x",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "noapi/x"
+        ],
+        "local": {
+          "noapi": false
+        }
+      }
+    },
+    {
+      "description": "catalog provider id: models merge, catalog provider fields kept",
+      "overlay": {
+        "ollama": {
+          "id": "ollama",
+          "name": "Renamed",
+          "api": "https://elsewhere.example/v1",
+          "models": {
+            "qwen3:8b": {
+              "id": "qwen3:8b",
+              "name": "Qwen3 8B",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": true,
+              "limit": {
+                "context": 32768
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "ollama/qwen3:8b",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "ollama/qwen3:8b"
+        ],
+        "provider_fields": {
+          "ollama": {
+            "name": "Ollama",
+            "api": "http://localhost:11434"
+          }
+        },
+        "local": {
+          "ollama": true
+        }
+      }
+    },
+    {
+      "description": "same provider and model id: overlay model replaces the catalog model",
+      "overlay": {
+        "openai": {
+          "id": "openai",
+          "name": "OpenAI",
+          "models": {
+            "gpt-4o": {
+              "id": "gpt-4o",
+              "name": "GPT-4o (proxy)",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": false,
+              "limit": {
+                "context": 8000
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "openai/gpt-4o"
+        ],
+        "model_fields": {
+          "openai/gpt-4o": {
+            "name": "GPT-4o (proxy)",
+            "tool_call": false,
+            "family": "",
+            "limit_context": 8000
+          },
+          "openai/o3": {
+            "name": "o3",
+            "tool_call": true
+          }
+        }
+      }
+    },
+    {
+      "description": "ids default from map keys and names default to ids",
+      "overlay": {
+        "bare": {
+          "models": {
+            "m1": {}
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "bare"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "bare/m1",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [
+          "bare/m1"
+        ],
+        "provider_fields": {
+          "bare": {
+            "name": "bare"
+          }
+        },
+        "model_fields": {
+          "bare/m1": {
+            "name": "m1",
+            "tool_call": false
+          }
+        }
+      }
+    },
+    {
+      "description": "unknown fields are ignored",
+      "overlay": {
+        "x": {
+          "weird": 1,
+          "status": "up",
+          "models": {
+            "m": {
+              "status": "stopped",
+              "quantization": "q4",
+              "launchd": "com.example.m",
+              "cost": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "x"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3",
+          "x/m"
+        ],
+        "overlay_models": [
+          "x/m"
+        ]
+      }
+    },
+    {
+      "description": "provider without models is still added",
+      "overlay": {
+        "empty": {
+          "api": "http://127.0.0.1:1/v1"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "empty"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3"
+        ],
+        "overlay_models": [],
+        "local": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "description": "null provider and null model entries are skipped",
+      "overlay": {
+        "n": null,
+        "p": {
+          "models": {
+            "a": null,
+            "b": {
+              "id": "b",
+              "name": "b",
+              "modalities": {
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ]
+              },
+              "tool_call": true,
+              "limit": {
+                "context": 32768
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "providers": [
+          "anthropic",
+          "ollama",
+          "openai",
+          "p"
+        ],
+        "models": [
+          "anthropic/claude-opus-4-5",
+          "anthropic/claude-sonnet-4-5",
+          "ollama/llama3.2",
+          "openai/gpt-4o",
+          "openai/o3",
+          "p/b"
+        ],
+        "overlay_models": [
+          "p/b"
+        ]
+      }
+    },
+    {
+      "description": "top level array is invalid",
+      "overlay": [],
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "top level string is invalid",
+      "overlay": "x",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "top level null is invalid",
+      "overlay": null,
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "provider that is not an object is invalid",
+      "overlay": {
+        "p": 1
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "provider id differing from its key is invalid",
+      "overlay": {
+        "p": {
+          "id": "q",
+          "models": {}
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "model id differing from its key is invalid",
+      "overlay": {
+        "p": {
+          "models": {
+            "a": {
+              "id": "b"
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "models that is not an object is invalid",
+      "overlay": {
+        "p": {
+          "models": []
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "description": "model that is not an object is invalid",
+      "overlay": {
+        "p": {
+          "models": {
+            "a": 1
+          }
+        }
+      },
+      "expected": {
+        "valid": false
+      }
+    }
+  ]
+}
