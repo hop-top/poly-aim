@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"hop.top/aim"
 	"hop.top/kit/go/console/output"
 )
 
@@ -179,4 +181,28 @@ func TestRoundTripPlain(t *testing.T) {
 	assert.True(t, strings.HasPrefix(s, "INVALID_QUERY:"))
 	assert.Contains(t, s, "Fix:")
 	assert.Contains(t, s, "Alternative:")
+}
+
+func TestOverlayInvalid_Envelope(t *testing.T) {
+	e := OverlayInvalid("/x/overlay.json", errors.New("bad shape"))
+	assert.Equal(t, CodeOverlayInvalid, e.Code)
+	assert.Equal(t, "AIM_OVERLAY_INVALID", e.Code)
+	assert.Equal(t, 2, e.ExitCode)
+	assert.Equal(t, "bad shape", e.Cause)
+	assert.Contains(t, e.SuggestedFix, "aim overlay show --overlay /x/overlay.json")
+	assert.Contains(t, e.SuggestedFix, "--overlay off")
+}
+
+func TestOverlayNotFound_Envelope(t *testing.T) {
+	e := OverlayNotFound("/x/overlay.json")
+	assert.Equal(t, "AIM_OVERLAY_NOT_FOUND", e.Code)
+	assert.Equal(t, 3, e.ExitCode)
+	assert.NotEmpty(t, e.SuggestedFix)
+}
+
+func TestFromRefreshError_OverlayNotFound(t *testing.T) {
+	err := fmt.Errorf("aim: load: %w", &aim.OverlayNotFoundError{Location: "/x/o.json"})
+	e := FromRefreshError("https://models.dev/api.json", err)
+	assert.Equal(t, "AIM_OVERLAY_NOT_FOUND", e.Code)
+	assert.Contains(t, e.Message, "/x/o.json")
 }

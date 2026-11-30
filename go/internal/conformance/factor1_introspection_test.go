@@ -59,6 +59,9 @@ func TestFactor1Introspection(t *testing.T) {
 		"aim providers": {},
 		"aim refresh":   {},
 		"aim query":     {},
+		// overlay show carries its own examples, next_steps and the
+		// --overlay capability documentation.
+		"aim overlay show": {},
 	}
 	for i, raw := range cmds {
 		c, ok := raw.(map[string]any)

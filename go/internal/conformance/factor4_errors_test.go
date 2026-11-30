@@ -62,6 +62,8 @@ func TestFactor4Errors(t *testing.T) {
 		"CacheCorrupt":        {errs.CodeCacheCorrupt, errs.CacheCorrupt("/p", errors.New("c"))},
 		"SourceUnavailable":   {errs.CodeSourceUnavailable, errs.SourceUnavailable("http://x", errors.New("c"))},
 		"CacheLocked":         {errs.CodeCacheLocked, errs.CacheLocked("/p")},
+		"OverlayInvalid":      {errs.CodeOverlayInvalid, errs.OverlayInvalid("/p", errors.New("c"))},
+		"OverlayNotFound":     {errs.CodeOverlayNotFound, errs.OverlayNotFound("/p")},
 	}
 	for name, c := range cases {
 		// Each *output.Error implements error; convert via a struct reach.

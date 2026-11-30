@@ -35,6 +35,7 @@ func main() {
 		Version: aimVersion,
 		Short:   "AI model registry — query models.dev",
 		Accent:  "#7DFFB3", // mint green
+		Globals: []cli.Flag{cmd.OverlayGlobal()},
 	}, cli.WithStatus(cli.StatusConfig{
 		ExtraEnvKeys: []string{"AIM_*", "XDG_*", "NO_COLOR", "GOWORK"},
 	}))
@@ -51,6 +52,7 @@ func main() {
 		cmd.ProvidersCmd(root),
 		cmd.RefreshCmd(root),
 		cmd.QueryCmd(root),
+		cmd.OverlayCmd(root),
 	)
 	if err := speccli.RegisterSpecCommand(root, apiversion.Current); err != nil {
 		fmt.Fprintln(os.Stderr, "aim: register spec command:", err)

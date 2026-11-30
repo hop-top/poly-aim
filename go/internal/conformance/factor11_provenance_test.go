@@ -2,6 +2,8 @@ package conformance
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -46,6 +48,33 @@ func TestFactor11Provenance(t *testing.T) {
 	}
 	if age, ok := meta["cache_age"].(float64); !ok || age <= 0 {
 		t.Errorf("_meta.cache_age = %v, want > 0", meta["cache_age"])
+	}
+
+	// With a local overlay in play, _meta.overlay names the overlay
+	// entries the response contains.
+	overlayPath := filepath.Join(t.TempDir(), "overlay.json")
+	body := `{"m3":{"api":"http://127.0.0.1:11435/v1","models":{"q":{"tool_call":true}}}}`
+	if err := os.WriteFile(overlayPath, []byte(body), 0o600); err != nil {
+		t.Fatalf("write overlay: %v", err)
+	}
+	rootO := newRoot(t)
+	outO, errO, err := runCmd(t, rootO, "list", "--provider", "m3", "--overlay", overlayPath, "--format", "json")
+	if err != nil {
+		t.Fatalf("aim list --overlay failed: %v\nstderr: %s", err, errO)
+	}
+	var envO map[string]any
+	if err := json.Unmarshal([]byte(outO), &envO); err != nil {
+		t.Fatalf("decode overlay list envelope: %v", err)
+	}
+	ov, _ := envelopeMeta(t, envO)["overlay"].(map[string]any)
+	if ov == nil {
+		t.Fatalf("_meta.overlay missing with an overlay loaded: %s", outO)
+	}
+	if ov["path"] != overlayPath || ov["loaded"] != true {
+		t.Errorf("_meta.overlay = %#v, want path %q loaded true", ov, overlayPath)
+	}
+	if models, _ := ov["models"].([]any); len(models) != 1 || models[0] != "m3/q" {
+		t.Errorf("_meta.overlay.models = %#v, want [m3/q]", ov["models"])
 	}
 
 	// Check show envelope too (object payload path, not slice).

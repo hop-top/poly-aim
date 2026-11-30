@@ -35,6 +35,10 @@ Tag grammar:
   open_weights:true|false  require open-weights availability
   <free-text>              substring match on name/id
 
+A local model overlay (--overlay <path|url>, $AIM_OVERLAY, or the default
+file in the XDG config dir) is merged over the catalog; "aim overlay show"
+validates it. _meta.overlay names the entries it supplied.
+
 Pass --explain to dry-parse the expression and return the parsed AST
 instead of running the query. Useful for agents that want to validate
 DSL shape before executing.
@@ -82,7 +86,7 @@ Examples:
 				return errs.InvalidQuery(args[0], perr)
 			}
 
-			reg := aim.NewRegistry()
+			reg := newRegistry(root)
 			models, err := reg.Query(ctx, args[0])
 			if err != nil {
 				// Defensive: anything that slips past the pre-parse
@@ -100,7 +104,10 @@ Examples:
 
 			rows := toRows(models)
 			meta := provenanceFromCache(reg.Cache(), reg.SourceURL())
-			return renderEnvelope(cmd.OutOrStdout(), cmd.ErrOrStderr(), format, rows, meta)
+			return renderResult(
+				cmd.OutOrStdout(), cmd.ErrOrStderr(),
+				format, rows, meta, overlayView(reg, nil, modelKeys(rows)), overlayWarnings(reg),
+			)
 		},
 	}
 
@@ -118,6 +125,7 @@ Examples:
 	_ = cli.SetExamples(cmd, []cli.Example{
 		{Title: "OpenAI tool-call", Command: "aim query \"provider:openai tool_call:true\""},
 		{Title: "Multimodal reasoning", Command: "aim query \"in:image,text reasoning:true\" --format json"},
+		{Title: "Local tool-capable models", Command: "aim query \"provider:local-ollama tool_call:true\" --overlay ./local-models.json"},
 	})
 	_ = cli.SetNextSteps(cmd, []cli.NextStep{
 		{

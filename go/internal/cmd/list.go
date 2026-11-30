@@ -66,6 +66,10 @@ Prefer flag-built filters (--family, --provider, --tool-call, …).
 Reads from the local cache; run "aim refresh" first if the cache is
 empty or stale.
 
+A local model overlay (--overlay <path|url>, $AIM_OVERLAY, or the default
+file in the XDG config dir) is merged over the catalog; "aim overlay show"
+validates it. _meta.overlay names the entries it supplied.
+
 DEPRECATED: passing a free-text query as a positional argument still
 works but emits a warning. Use "aim query <expr>" for the DSL syntax,
 or the equivalent flag form (e.g. --family).
@@ -78,7 +82,7 @@ Examples:
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			reg := aim.NewRegistry()
+			reg := newRegistry(root)
 
 			format := formatFlag
 			if format == "" {
@@ -139,9 +143,10 @@ Examples:
 
 			rows := toRows(models)
 			meta := provenanceFromCache(reg.Cache(), reg.SourceURL())
-			return renderWithWarnings(
+			warnings = append(warnings, overlayWarnings(reg)...)
+			return renderResult(
 				cmd.OutOrStdout(), cmd.ErrOrStderr(),
-				format, rows, meta, warnings,
+				format, rows, meta, overlayView(reg, nil, modelKeys(rows)), warnings,
 			)
 		},
 	}
@@ -175,6 +180,7 @@ Examples:
 		{Title: "Image-input models", Command: "aim list --input image"},
 		{Title: "Tool-call OpenAI", Command: "aim list --provider openai --tool-call"},
 		{Title: "Free-text — use query", Command: "aim query \"gpt\" --format json"},
+		{Title: "Local models from an overlay file", Command: "aim list --provider local-ollama --overlay ./local-models.json"},
 	})
 	_ = cli.SetNextSteps(cmd, []cli.NextStep{
 		{

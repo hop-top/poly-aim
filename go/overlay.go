@@ -67,6 +67,16 @@ var (
 	ErrOverlayNotFound = errors.New("aim: overlay not found")
 )
 
+// OverlayNotFoundError carries the missing explicit overlay location. It
+// unwraps to [ErrOverlayNotFound].
+type OverlayNotFoundError struct{ Location string }
+
+func (e *OverlayNotFoundError) Error() string {
+	return fmt.Sprintf("%s: %s", ErrOverlayNotFound, e.Location)
+}
+
+func (e *OverlayNotFoundError) Unwrap() error { return ErrOverlayNotFound }
+
 // OverlaySpec says where to read an overlay from.
 type OverlaySpec struct {
 	// Location is a file path or an http(s) URL. Empty disables the overlay.
@@ -365,7 +375,7 @@ func LoadOverlay(ctx context.Context, spec OverlaySpec, client *http.Client) (ma
 	if errors.Is(rerr, os.ErrNotExist) && spec.Explicit {
 		st.ErrorCode = OverlayCodeNotFound
 		st.Error = fmt.Sprintf("overlay file %s does not exist", spec.Location)
-		return nil, st, fmt.Errorf("%w: %s", ErrOverlayNotFound, spec.Location)
+		return nil, st, &OverlayNotFoundError{Location: spec.Location}
 	}
 	finishOverlayStatus(&st, data, rerr)
 	if !st.Loaded {

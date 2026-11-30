@@ -13,12 +13,19 @@ import "github.com/spf13/cobra"
 // shared cache + refresh path; NOT_FOUND is added only where a lookup
 // can miss.
 const (
+	// exitCodesRefresh covers refresh, which reads no overlay.
+	exitCodesRefresh = "OK,GENERIC,USAGE,CONFLICT,TRANSIENT"
 	// exitCodesRead covers the cache-backed read leaves (list,
-	// providers, query) and refresh.
-	exitCodesRead = "OK,GENERIC,USAGE,CONFLICT,TRANSIENT"
-	// exitCodesLookup extends the read set with NOT_FOUND for leaves
-	// that resolve a caller-supplied identifier (show).
-	exitCodesLookup = "OK,GENERIC,USAGE,NOT_FOUND,CONFLICT,TRANSIENT"
+	// providers, query). NOT_FOUND is an explicit --overlay file that
+	// does not exist.
+	exitCodesRead = "OK,GENERIC,USAGE,NOT_FOUND,CONFLICT,TRANSIENT"
+	// exitCodesLookup covers leaves that also resolve a caller-supplied
+	// identifier (show). Same set as exitCodesRead.
+	exitCodesLookup = exitCodesRead
+	// exitCodesOverlay covers `overlay show`: USAGE for an invalid
+	// overlay, NOT_FOUND for a missing explicit file, TRANSIENT for a
+	// failed URL fetch.
+	exitCodesOverlay = "OK,GENERIC,USAGE,NOT_FOUND,TRANSIENT"
 )
 
 // setExitCodes stamps the kit/exit-codes annotation on a leaf so the
