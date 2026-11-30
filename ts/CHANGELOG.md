@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.2](https://github.com/hop-top/poly-aim/compare/aim-ts/v0.1.0-alpha.1...aim-ts/v0.1.0-alpha.2) (2026-11-30)
+
+
+### Features
+
+* **ts:** local model overlay ([68cf3e9](https://github.com/hop-top/poly-aim/commit/68cf3e9f5049c380e9ba2f3556a30561586dbc3d))
+
 ## [0.1.0-alpha.1](https://github.com/hop-top/poly-aim/compare/aim-ts/v0.1.0-alpha.0...aim-ts/v0.1.0-alpha.1) (2026-06-07)
 
 
