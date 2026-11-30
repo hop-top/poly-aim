@@ -4,7 +4,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
-    "test": "node --experimental-strip-types --test src/query_vectors.test.ts",
+    "test": "node --experimental-strip-types --test src/query_vectors.test.ts src/overlay_vectors.test.ts",
     "lint": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
