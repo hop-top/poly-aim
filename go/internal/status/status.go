@@ -34,6 +34,7 @@ const (
 	ProviderCache         = "aim-cache"
 	ProviderSource        = "aim-source"
 	ProviderSourceBreaker = "aim-source-breaker"
+	ProviderOverlay       = "aim-overlay"
 	ProviderIdentity      = "aim-identity"
 	ProviderPaths         = "aim-paths"
 	ProviderEnvironment   = "aim-environment"
@@ -45,6 +46,7 @@ const (
 	titleCache         = "cache"
 	titleSource        = "source"
 	titleSourceBreaker = "source-breaker"
+	titleOverlay       = "overlay"
 	titleIdentity      = "identity"
 	titlePaths         = "paths"
 	titleEnvironment   = "environment"
@@ -55,6 +57,7 @@ const (
 	priorityCache         = 1000
 	prioritySource        = 1010
 	prioritySourceBreaker = 1020
+	priorityOverlay       = 1030
 	priorityIdentity      = 1100
 	priorityPaths         = 1110
 	priorityEnvironment   = 1200
@@ -114,6 +117,20 @@ type SourceBreakerData struct {
 	Trips           uint64 `json:"trips"`
 	LastStateChange string `json:"last_state_change"`
 	LastTripReason  string `json:"last_trip_reason,omitempty"`
+}
+
+// OverlayData is the payload of the overlay section. State is one of
+// "loaded", "invalid", "absent" (default file not there), "off",
+// "remote" (URL overlays are not fetched by status).
+type OverlayData struct {
+	Path      string `json:"path"`
+	Origin    string `json:"origin"`
+	State     string `json:"state"`
+	Providers int    `json:"providers"`
+	Models    int    `json:"models"`
+	ErrorCode string `json:"error_code,omitempty"`
+	Error     string `json:"error,omitempty"`
+	Fix       string `json:"fix,omitempty"`
 }
 
 // IdentityData is the payload of the identity section.
@@ -260,6 +277,59 @@ func SourceBreaker() cli.StatusProvider {
 	}
 }
 
+// Overlay returns the overlay-section provider. flag reads the raw
+// --overlay value for this invocation (nil means unset). The section
+// reports the resolved path, where it came from and whether it loaded;
+// it reads the file but never touches the network, so a URL overlay is
+// reported as "remote" without being fetched.
+func Overlay(flag func() string) cli.StatusProvider {
+	return func(ctx context.Context) (cli.StatusSection, error) {
+		sec := cli.StatusSection{
+			Title:    titleOverlay,
+			Priority: priorityOverlay,
+			Status:   cli.StatusOK,
+		}
+		raw := ""
+		if flag != nil {
+			raw = flag()
+		}
+		spec, err := aim.ResolveOverlay(raw)
+		if err != nil {
+			sec.Status = cli.StatusError
+			sec.ErrorMessage = err.Error()
+			return sec, nil
+		}
+		st := aim.InspectOverlay(spec)
+		data := OverlayData{
+			Path:      st.Location,
+			Origin:    st.Origin,
+			Providers: len(st.Providers),
+			Models:    len(st.Models),
+		}
+		switch {
+		case st.Disabled:
+			data.State = "off"
+			sec.Status = cli.StatusEmpty
+		case st.Remote:
+			data.State = "remote"
+		case st.ErrorCode != "":
+			data.State = "invalid"
+			data.ErrorCode = st.ErrorCode
+			data.Error = st.Error
+			data.Fix = "aim overlay show --overlay " + st.Location
+			sec.Status = cli.StatusError
+			sec.ErrorMessage = st.ErrorCode + ": " + st.Error
+		case st.Loaded:
+			data.State = "loaded"
+		default:
+			data.State = "absent"
+			sec.Status = cli.StatusEmpty
+		}
+		sec.Data = data
+		return sec, nil
+	}
+}
+
 // Identity returns the identity-section provider. aimVersion is the
 // caller-supplied semver string (typically [cli.Config.Version]); kit
 // version is resolved at runtime from build info.
@@ -344,6 +414,12 @@ func Register(root *cli.Root, aimVersion string) {
 	root.RegisterStatusProvider(ProviderCache, Cache())
 	root.RegisterStatusProvider(ProviderSource, Source())
 	root.RegisterStatusProvider(ProviderSourceBreaker, SourceBreaker())
+	root.RegisterStatusProvider(ProviderOverlay, Overlay(func() string {
+		if root.Viper == nil {
+			return ""
+		}
+		return root.Viper.GetString("overlay")
+	}))
 	root.RegisterStatusProvider(ProviderIdentity, Identity(aimVersion))
 	root.RegisterStatusProvider(ProviderPaths, Paths())
 	root.RegisterStatusProvider(ProviderEnvironment, Environment())
