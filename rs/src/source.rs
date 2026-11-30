@@ -18,6 +18,8 @@ pub enum SourceError {
     TooLarge { max: u64 },
     #[error("aim: invalid json: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("aim: overlay not found: {0}")]
+    OverlayNotFound(String),
 }
 
 pub struct ModelsDevSource {
