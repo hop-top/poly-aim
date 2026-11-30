@@ -29,7 +29,7 @@ echo "==> PHP"
 # Bootstrap vendor/ on first run; composer install is idempotent so skip when
 # vendor/ already exists to avoid the network round-trip.
 [ -d php/vendor ] || ( cd php && composer install --no-interaction --no-progress >/dev/null )
-( cd php && vendor/bin/phpunit --testdox tests/QueryVectorsTest.php tests/RegistryVectorsTest.php )
+( cd php && vendor/bin/phpunit --testdox tests/QueryVectorsTest.php tests/RegistryVectorsTest.php tests/OverlayVectorsTest.php )
 echo "    ok"
 
 echo

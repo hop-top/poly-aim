@@ -9,8 +9,22 @@ final class Registry
     /** @var array<string, Provider>|null */
     private ?array $catalog = null;
 
+    /** Set after a load when an overlay file was found but is invalid. */
+    public ?OverlayInvalidException $overlayError = null;
+
+    /** @var array{providers: list<string>, models: list<string>}|null */
+    public ?array $overlayResult = null;
+
+    /**
+     * @param string|null $overlay Local model overlay merged over the
+     *   catalog: a file path, "default" (the XDG config file, honouring
+     *   AIM_OVERLAY) or "off"/null. A missing explicit file throws
+     *   OverlayNotFoundException on load; an invalid overlay never fails a
+     *   load (see $overlayError).
+     */
     public function __construct(
         private ?ModelsDevSource $source = null,
+        private ?string $overlay = null,
     ) {
         $this->source ??= new ModelsDevSource();
     }
@@ -49,8 +63,71 @@ final class Registry
     {
         if ($this->catalog !== null) return $this->catalog;
         assert($this->source !== null);
-        $this->catalog = $this->source->fetch();
+        $this->catalog = $this->applyOverlay($this->source->fetch());
         return $this->catalog;
+    }
+
+    /**
+     * @param array<string, Provider> $catalog
+     * @return array<string, Provider>
+     */
+    private function applyOverlay(array $catalog): array
+    {
+        $this->overlayError = null;
+        $this->overlayResult = null;
+        $spec = $this->overlay;
+        if ($spec === null || strtolower($spec) === Overlay::OFF) {
+            return $catalog;
+        }
+        $explicit = true;
+        if ($spec === 'default') {
+            $env = getenv(Overlay::ENV);
+            if (is_string($env) && $env !== '') {
+                if (strtolower($env) === Overlay::OFF) {
+                    return $catalog;
+                }
+                $spec = $env;
+            } else {
+                $spec = self::defaultOverlayPath();
+                $explicit = false;
+            }
+        }
+        if (!is_file($spec)) {
+            if ($explicit) {
+                throw new OverlayNotFoundException("aim: overlay not found: $spec");
+            }
+            return $catalog;
+        }
+        $body = @file_get_contents($spec);
+        if ($body === false) {
+            $this->overlayError = new OverlayInvalidException("aim: read $spec failed");
+            return $catalog;
+        }
+        try {
+            [$merged, $result] = Overlay::merge($catalog, Overlay::parse($body));
+        } catch (OverlayInvalidException $e) {
+            $this->overlayError = $e;
+            return $catalog;
+        }
+        $this->overlayResult = $result;
+        return $merged;
+    }
+
+    /** <config-home>/hop/aim/overlay.json (spec/xdg.md). */
+    public static function defaultOverlayPath(): string
+    {
+        $xdg = getenv('XDG_CONFIG_HOME');
+        if (is_string($xdg) && $xdg !== '') {
+            $base = $xdg;
+        } else {
+            $home = (string) getenv('HOME');
+            $base = PHP_OS_FAMILY === 'Darwin'
+                ? $home . '/Library/Application Support'
+                : (PHP_OS_FAMILY === 'Windows'
+                    ? (string) (getenv('APPDATA') ?: $home . '\\AppData\\Roaming')
+                    : $home . '/.config');
+        }
+        return $base . '/hop/aim/' . Overlay::FILE_NAME;
     }
 
     private static function matches(Model $m, Filter $f): bool
