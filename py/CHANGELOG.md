@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.3](https://github.com/hop-top/poly-aim/compare/aim-py/v0.1.0-alpha.2...aim-py/v0.1.0-alpha.3) (2026-11-30)
+
+
+### Features
+
+* **py:** local model overlay ([7420c46](https://github.com/hop-top/poly-aim/commit/7420c4684d8bbd4651fa215e996bb07f5259ca58))
+
 ## [0.1.0-alpha.2](https://github.com/hop-top/poly-aim/compare/aim-py/v0.1.0-alpha.1...aim-py/v0.1.0-alpha.2) (2026-06-07)
 
 
