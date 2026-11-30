@@ -86,6 +86,18 @@ Every leaf returns the same shape on `--format json`:
 args). `provenance` is present on every read so downstream systems
 know where data came from.
 
+## Local model overlay
+
+When a [local model overlay](local-models.md) is in play, read responses
+add `_meta.overlay` (`path`, `origin`, `loaded`, and the `providers` /
+`models` entries of that response that came from the overlay) so an agent
+can tell local entries from catalog ones. An overlay that exists but
+cannot be used does not fail the read: the catalog is returned,
+`_meta.overlay` carries `loaded: false`, `error_code` and `error`, and
+`warnings[]` holds a message with the stable code and a runnable fix.
+Validate a file with `aim overlay show --overlay <path>`; skip it with
+`--overlay off`.
+
 ## Error envelope
 
 Every error returns the same shape on stderr:
@@ -113,6 +125,8 @@ for the full catalog):
 | `AIM_CACHE_CORRUPT` | 1 | Cache file present but unparseable |
 | `AIM_SOURCE_UNAVAILABLE` | 6 | Source breaker open after repeated failures |
 | `AIM_CACHE_LOCKED` | 4 | Concurrent writer holds the cache lock |
+| `AIM_OVERLAY_NOT_FOUND` | 3 | `--overlay` / `AIM_OVERLAY` names a file that does not exist |
+| `AIM_OVERLAY_INVALID` | 2 | Overlay unreadable or malformed; only `aim overlay show` fails with it, other reads warn (see below) |
 
 The process exit code always matches the envelope's `exit_code`. Codes
 follow the shared taxonomy — 0 success, 1 general, 2 usage, 3 not-found,

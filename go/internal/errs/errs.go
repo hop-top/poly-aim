@@ -257,8 +257,8 @@ func OverlayInvalidFix(location string) string {
 func OverlayNotFound(location string) *output.Error {
 	e := output.NotFoundError(fmt.Sprintf("overlay not found: %s", location))
 	e.Code = CodeOverlayNotFound
-	e.SuggestedFix = "create the file (see docs/manual/local-models.md), point --overlay / " +
-		"AIM_OVERLAY at an existing one, or run `aim list --overlay off` to skip it"
+	e.SuggestedFix = "create the file, point --overlay / AIM_OVERLAY at an existing one " +
+		"(`aim overlay show` prints the resolved path), or run `aim list --overlay off` to skip it"
 	e.Alternatives = []string{
 		"aim overlay show",
 		"aim list --overlay off",

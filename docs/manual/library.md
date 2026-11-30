@@ -9,6 +9,7 @@ cache, same query semantics as the CLI — no subprocess.
 - Picking the equivalent SDK in Python, TypeScript, Rust, or PHP.
 - Driving a custom registry source (private catalog, static file).
 - Tuning cache TTL, location, or max payload size.
+- Making local models visible to a selector or router.
 
 ## Result
 
@@ -17,6 +18,7 @@ After this guide, you will:
 - Construct a `Registry` with default or custom options.
 - Query models programmatically via `Filter` or the DSL.
 - Plug in a custom `Source` to feed from an internal registry.
+- Merge a local model overlay (Ollama, llama.cpp, mlx) over the catalog.
 
 ## Quick version (Go)
 
@@ -155,6 +157,48 @@ Conformance fixtures shared by every SDK:
 `spec/fixtures/provider-facts-vectors.json`,
 `spec/fixtures/provider-lookup-vectors.json`,
 `spec/fixtures/provider-protocol-vectors.json`.
+
+## Local model overlay
+
+A user file in the models.dev `api.json` shape, merged over the catalog
+on every load. The file format, resolution order and merge rules are in
+[local-models.md](local-models.md); the cache stays a pure copy of
+models.dev.
+
+```go
+// Explicit file or URL: a missing file makes loads fail with
+// aim.ErrOverlayNotFound.
+reg := aim.NewRegistry(aim.WithOverlayFile("./local-models.json"))
+
+// The default file ($XDG_CONFIG_HOME/hop/aim/overlay.json); honours
+// $AIM_OVERLAY like the CLI. A missing default file is fine.
+reg = aim.NewRegistry(aim.WithDefaultOverlay())
+
+models, _ := reg.Models(ctx, aim.Filter{Provider: "local-ollama"})
+
+st := reg.Overlay()       // Location, Origin, Loaded, Error, ErrorCode, Providers, Models, Warnings
+reg.FromOverlay("local-ollama", "qwen3:8b") // true when the model came from the overlay
+```
+
+The library never reads an overlay unless you ask: `NewRegistry()` is the
+pure catalog. An invalid overlay never fails a load; check
+`reg.Overlay().Error` (code `AIM_OVERLAY_INVALID`).
+
+Lower-level pieces: `aim.ParseOverlay(data)`, `aim.MergeOverlay(catalog,
+overlay)`, `aim.ResolveOverlay(flag)`, `aim.DefaultOverlayPath()`.
+
+Other SDKs expose the same behaviour (see [sdk-parity.md](../sdk-parity.md)):
+
+| SDK | Merge | Registry |
+|-----|-------|----------|
+| Python | `parse_overlay(text)`, `merge_overlay(catalog, overlay)` | `Registry(overlay="path" \| "default")`; `.overlay_error`, `.overlay_result` |
+| TypeScript | `parseOverlay(text)`, `mergeOverlay(catalog, overlay)` | `new Registry({ overlay })`; `.overlayError`, `.overlayResult` (Node only) |
+| Rust | `parse_overlay(&str)`, `merge_overlay(&catalog, &overlay)` | `Registry::with_overlay(OverlaySpec::File(path) \| Default)`; `.overlay_error()`, `.overlay_result()` |
+| PHP | `Overlay::parse($text)`, `Overlay::merge($catalog, $overlay)` | `new Registry($source, overlay: 'path' \| 'default')`; `->overlayError`, `->overlayResult` |
+
+`"default"` means the XDG config file, honouring `AIM_OVERLAY` (and
+`off`); `None`/`null`/omitted means no overlay. Conformance fixture shared
+by every SDK: `spec/fixtures/overlay-vectors.json`.
 
 ## Custom source
 

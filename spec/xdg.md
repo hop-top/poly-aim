@@ -20,10 +20,23 @@ Algorithm used by all `aim` ports for locating the cache directory.
   .lock             — sentinel lockfile (covers full fetch+write cycle)
 ```
 
+## Config directory (overlay file)
+
+The local model overlay is the only file aim reads from the config dir:
+
+1. `XDG_CONFIG_HOME` env var (if set and non-empty) → `$XDG_CONFIG_HOME/hop/aim/overlay.json`
+2. Platform default:
+   - **macOS** → `~/Library/Application Support/hop/aim/overlay.json`
+   - **Windows** → `%APPDATA%\hop\aim\overlay.json`
+   - **Linux** → `~/.config/hop/aim/overlay.json`
+
+`AIM_OVERLAY` (file path, URL, or `off`) and the CLI `--overlay` flag
+override this default. aim never writes the config dir.
+
 ## Port implementation notes
 
 | Language | Cache dir function |
 |----------|--------------------|
-| Go       | `hop.top/kit/xdg.CacheDir("hop")` → append `/aim` |
+| Go       | `hop.top/kit/xdg.CacheDir("hop")` → append `/aim`; config: `xdg.RawConfigDir("hop")` → `aim/overlay.json` |
 | TS       | `os.homedir()` + platform check or `$XDG_CACHE_HOME` |
 | Python   | `platformdirs.user_cache_dir("hop", appauthor=False)` + `/aim` |

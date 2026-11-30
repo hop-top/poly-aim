@@ -20,12 +20,16 @@ touching SDK type files.
 | ModelsDevSource    | ✓       | ✓       | ✓       | ✓       | ✓        |
 | Registry           | ✓       | ✓       | ✓       | ✓       | ✓        |
 | Provider facts     | ✓       | —       | —       | —       | —        |
+| Local overlay (parse + merge + Registry option) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Shared fixture coverage
 
 - `spec/fixtures/query-vectors.json` — exercised by all 5 SDKs (Go via existing tests).
 - `spec/fixtures/registry-vectors.json` — exercised by all 5 SDKs.
 - `spec/fixtures/api-fixture.json` — shared catalog for registry tests.
+- `spec/fixtures/overlay-vectors.json` — local model overlay parse + merge
+  rules, run against `api-fixture.json`; exercised by all 5 SDKs
+  (`local` expectations need provider facts and are checked by Go only).
 - `spec/fixtures/provider-fixture.json` + `provider-{facts,lookup,protocol}-vectors.json`
   — provider facts (aliases, key vars, local, protocol, base URL); Go
   only so far, ports pending.

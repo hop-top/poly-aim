@@ -152,6 +152,13 @@ so the CLI can emit provenance (`source`, `fetched_at`, `method`,
 `cached`, `cache_age`) on every read response without re-reading
 disk metadata.
 
+The local model overlay (`overlay.go`) is not part of the cache: the
+`Registry` reads the user's overlay file on every load, merges it over
+the cached catalog into a fresh map and records the outcome
+(`Registry.Overlay()`), so the cache file stays a pure copy of the
+upstream and `refresh` never touches user data. Merge rules are pinned by
+`spec/fixtures/overlay-vectors.json`.
+
 The library lazily builds the `Cache` on first use via `Registry.Cache()`.
 Embedders that want to share a cache across registries pass one
 explicitly via the registry constructor.
@@ -218,6 +225,8 @@ language boundaries. The only coupling points:
 3. **Filter semantics**: every SDK's `Registry.models(filter)`
    returns the same model list against `spec/fixtures/registry-vectors.json`
    given the same `spec/fixtures/api-fixture.json`.
+4. **Overlay merge**: every SDK merges a local model overlay over the
+   catalog identically, per `spec/fixtures/overlay-vectors.json`.
 
 The cross-SDK conformance gate is `scripts/verify-sdk-parity.sh`
 (also `make parity`). It runs every SDK's test suite against the
@@ -298,11 +307,14 @@ fearing duplicate side effects.
 
 ### XDG-only state
 
-aim has no config file. State is the cache directory (under
-`$XDG_CACHE_HOME` or platform default) plus what the binary's
-own flags pass at invocation. This keeps `aim status --format json`
-fully self-describing — the output is the complete state, no
-external file to check.
+aim has no settings file. State is the cache directory (under
+`$XDG_CACHE_HOME` or platform default), what the binary's own flags
+pass at invocation, and one optional user-owned data file: the local
+model overlay (`<config-home>/hop/aim/overlay.json`, or `--overlay` /
+`AIM_OVERLAY`). aim only reads it. `aim status --format json` reports
+the overlay's resolved path and load state, so the output stays the
+complete state; the file's content is the user's data, not aim's
+configuration.
 
 ### Conformance as code
 
@@ -352,6 +364,7 @@ aim's.
 | A new CLI leaf | `go/internal/cmd/<name>.go`, register in `go/cmd/aim/main.go`, annotate via `cli.Set*`, add factor tests in `go/internal/conformance/` if needed |
 | A new status section | New `StatusProvider` in `go/internal/status/`, register in `Register()` |
 | A new error code | New constructor in `go/internal/errs/`, document in `docs/manual/commands.md` error catalog |
+| A new overlay merge rule | `go/overlay.go`, a case in `spec/fixtures/overlay-vectors.json`, every SDK's `overlay` module |
 | A new SDK language | Mirror the four-file shape (types, query, source, registry), drive shared fixtures, add to release-please config + `make parity` script |
 
 ## Open issues

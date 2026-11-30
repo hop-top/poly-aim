@@ -66,6 +66,32 @@ A breaker in the `open` state fails fast for 30 seconds after three
 consecutive transport errors. Wait for it to half-open, or run on a
 different network.
 
+### Fix a local model overlay that does not load
+
+Symptoms: local models missing from `aim list`, or a `warnings[]` entry
+beginning `overlay ignored (AIM_OVERLAY_INVALID)`.
+
+```sh
+aim status --format json | jq '.sections[] | select(.title == "overlay")'
+aim overlay show --overlay <path>
+```
+
+`aim status` shows the resolved path and where it came from (`flag`,
+`env`, `default`). `aim overlay show` prints the exact problem.
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| state `absent` | no file at the default path | create it, or point at one with `--overlay` / `AIM_OVERLAY` |
+| `AIM_OVERLAY_NOT_FOUND` (exit 3) | explicit `--overlay` / `AIM_OVERLAY` path does not exist | fix the path; `--overlay off` skips the overlay |
+| `AIM_OVERLAY_INVALID`: not valid JSON | syntax error | validate with `jq . <path>` |
+| `AIM_OVERLAY_INVALID`: key != id | a provider or model `id` differs from its map key | make them equal or drop `id` |
+| `AIM_OVERLAY_INVALID`: must be an object | a provider, `models` or model entry has the wrong type | follow the shape in [local-models.md](local-models.md) |
+| state `remote` in `aim status` | the overlay is a URL; status does not fetch | run `aim overlay show` to fetch and check it |
+| overlay provider fields ignored | the provider id also exists in the catalog; only its models merge | use a new provider id |
+| a local model reads as hosted | the overlay provider has no loopback `api` | set `api` to `http://127.0.0.1:<port>/v1` |
+
+An invalid overlay is rejected whole, never half-applied.
+
 ### Fix stale data
 
 Default TTL is 24 hours. Force a refresh:
