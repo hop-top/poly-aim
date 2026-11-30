@@ -82,6 +82,10 @@ programmatically should prefer the flag form for clarity.
 Both IDs come from "aim providers" and "aim list" output. Reads from
 the local cache; run "aim refresh" first if the model is missing.
 
+A local model overlay (--overlay <path|url>, $AIM_OVERLAY, or the default
+file in the XDG config dir) is merged over the catalog; "aim overlay show"
+validates it. _meta.overlay names the entries it supplied.
+
 Examples:
   aim show openai gpt-4o
   aim show --provider openai --model gpt-4o
@@ -128,7 +132,7 @@ Examples:
 				format = defaultFormat()
 			}
 
-			reg := aim.NewRegistry()
+			reg := newRegistry(root)
 			// First check whether the provider exists at all so the
 			// envelope can distinguish provider-not-found from
 			// model-not-found.
@@ -155,10 +159,17 @@ Examples:
 			}
 
 			meta := provenanceFromCache(reg.Cache(), reg.SourceURL())
+			warnings = append(warnings, overlayWarnings(reg)...)
+			var ovModels []string
+			if reg.FromOverlay(providerID, modelID) {
+				ovModels = []string{providerID + "/" + modelID}
+			}
+			ov := overlayView(reg, nil, ovModels)
 			if format == output.Table {
 				if err := renderModelDetail(cmd, m, meta); err != nil {
 					return err
 				}
+				writeOverlayFooter(cmd.ErrOrStderr(), ov)
 				for _, w := range warnings {
 					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
 				}
@@ -171,9 +182,9 @@ Examples:
 			if flatFormats[format] {
 				payload = toDetailRow(m)
 			}
-			return renderWithWarnings(
+			return renderResult(
 				cmd.OutOrStdout(), cmd.ErrOrStderr(),
-				format, payload, meta, warnings,
+				format, payload, meta, ov, warnings,
 			)
 		},
 	}
@@ -194,6 +205,7 @@ Examples:
 		{Title: "OpenAI flagship (positional)", Command: "aim show openai gpt-4o"},
 		{Title: "OpenAI flagship (flag form)", Command: "aim show --provider openai --model gpt-4o"},
 		{Title: "JSON for agents", Command: "aim show anthropic claude-sonnet-4-5 --format json"},
+		{Title: "Local model from an overlay file", Command: "aim show local-ollama qwen3:8b --overlay ./local-models.json"},
 	})
 	_ = cli.SetNextSteps(cmd, []cli.NextStep{
 		{

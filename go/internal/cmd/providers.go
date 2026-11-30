@@ -26,6 +26,10 @@ func ProvidersCmd(root *cli.Root) *cobra.Command {
 ships. Pure read; consults the local cache and never touches the
 network.
 
+A local model overlay (--overlay <path|url>, $AIM_OVERLAY, or the default
+file in the XDG config dir) is merged over the catalog; "aim overlay show"
+validates it. _meta.overlay names the entries it supplied.
+
 Examples:
   aim providers
   aim providers --format json
@@ -42,7 +46,7 @@ Examples:
 				format = defaultFormat()
 			}
 
-			reg := aim.NewRegistry()
+			reg := newRegistry(root)
 			providers, err := reg.Providers(ctx)
 			if err != nil {
 				return errs.FromRefreshError(aim.DefaultSourceURL, err)
@@ -57,7 +61,14 @@ Examples:
 				}
 			}
 			meta := provenanceFromCache(reg.Cache(), reg.SourceURL())
-			return renderEnvelope(cmd.OutOrStdout(), cmd.ErrOrStderr(), format, rows, meta)
+			ids := make([]string, len(rows))
+			for i, r := range rows {
+				ids[i] = r.ID
+			}
+			return renderResult(
+				cmd.OutOrStdout(), cmd.ErrOrStderr(),
+				format, rows, meta, overlayView(reg, ids, nil), overlayWarnings(reg),
+			)
 		},
 	}
 
@@ -74,6 +85,7 @@ Examples:
 	_ = cli.SetExamples(cmd, []cli.Example{
 		{Title: "All providers", Command: "aim providers"},
 		{Title: "JSON for agents", Command: "aim providers --format json"},
+		{Title: "Include overlay providers", Command: "aim providers --overlay ./local-models.json"},
 	})
 	_ = cli.SetNextSteps(cmd, []cli.NextStep{
 		{

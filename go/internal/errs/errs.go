@@ -11,6 +11,11 @@
 //   - AIM_CACHE_CORRUPT   (1) — meta.json or payload JSON unreadable.
 //   - AIM_SOURCE_UNAVAILABLE (6) — upstream 5xx / context-deadline-exceeded.
 //   - AIM_CACHE_LOCKED    (4) — concurrent refresh holds the lockfile.
+//   - AIM_OVERLAY_NOT_FOUND (3) — an explicit --overlay / AIM_OVERLAY
+//     file does not exist.
+//   - AIM_OVERLAY_INVALID (2) — the local overlay cannot be read,
+//     fetched or validated. Reads warn and keep the catalog; only
+//     `aim overlay show` fails with it.
 //
 // Exit codes follow the shared taxonomy: 0 success, 1 general, 2 usage,
 // 3 not-found, 4 conflict, 5 permission, 6 transient/retryable,
@@ -22,9 +27,11 @@
 package errs
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
+	"hop.top/aim"
 	"hop.top/kit/go/console/output"
 )
 
@@ -50,6 +57,12 @@ const (
 	// CodeCacheLocked — concurrent refresh holds the lockfile.
 	// Maps to exit 4 (conflict).
 	CodeCacheLocked = "AIM_CACHE_LOCKED"
+	// CodeOverlayInvalid — the local overlay cannot be read, fetched or
+	// validated. Maps to exit 2 (usage): the input file is wrong.
+	CodeOverlayInvalid = aim.OverlayCodeInvalid
+	// CodeOverlayNotFound — an explicitly named overlay file does not
+	// exist. Maps to exit 3 (not found).
+	CodeOverlayNotFound = aim.OverlayCodeNotFound
 )
 
 // Exit codes for classes kit ships no constructor for. Classes kit
@@ -213,6 +226,47 @@ func CacheLocked(path string) *output.Error {
 	return e
 }
 
+// OverlayInvalid is the envelope for an overlay that cannot be read,
+// fetched or validated. location is the overlay path or URL.
+func OverlayInvalid(location string, cause error) *output.Error {
+	causeMsg := ""
+	if cause != nil {
+		causeMsg = cause.Error()
+	}
+	e := output.UsageError(fmt.Sprintf("invalid overlay: %s", location))
+	e.Code = CodeOverlayInvalid
+	e.Cause = causeMsg
+	e.SuggestedFix = OverlayInvalidFix(location)
+	e.Alternatives = []string{
+		fmt.Sprintf("aim overlay show --overlay %s", location),
+		"aim list --overlay off",
+		"aim status",
+	}
+	return e
+}
+
+// OverlayInvalidFix is the runnable remedy for an invalid overlay: fix the
+// file, re-validate with `aim overlay show`, or skip it with `--overlay off`.
+func OverlayInvalidFix(location string) string {
+	return fmt.Sprintf("fix the file, then re-check it with `aim overlay show --overlay %s`; "+
+		"`--overlay off` skips the overlay", location)
+}
+
+// OverlayNotFound is the envelope for an explicit overlay file that does
+// not exist.
+func OverlayNotFound(location string) *output.Error {
+	e := output.NotFoundError(fmt.Sprintf("overlay not found: %s", location))
+	e.Code = CodeOverlayNotFound
+	e.SuggestedFix = "create the file (see docs/manual/local-models.md), point --overlay / " +
+		"AIM_OVERLAY at an existing one, or run `aim list --overlay off` to skip it"
+	e.Alternatives = []string{
+		"aim overlay show",
+		"aim list --overlay off",
+		"aim status",
+	}
+	return e
+}
+
 // classify inspects a generic error returned by aim's library layer and
 // maps it onto the closest envelope constructor. Used by RunE wrappers
 // that can't introspect deep call paths without invasive refactors.
@@ -253,6 +307,10 @@ func classify(url string, err error) *output.Error {
 func FromRefreshError(url string, err error) *output.Error {
 	if err == nil {
 		return nil
+	}
+	var nf *aim.OverlayNotFoundError
+	if errors.As(err, &nf) {
+		return OverlayNotFound(nf.Location)
 	}
 	if e := classify(url, err); e != nil {
 		return e

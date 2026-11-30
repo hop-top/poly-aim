@@ -20,14 +20,14 @@ Summary: **12/12 PASS** — 0 failing
 | 1 | Capability Introspection | MUST | `TestFactor1Introspection` | PASS | cmd/aim/main.go RegisterSpecCommand; per-leaf cli.SetOutputSchema/Examples/NextSteps |
 | 2 | Intent Clarity | MUST | `TestFactor2Intent` | PASS | internal/cmd/list.go positional warning; internal/cmd/show.go flag aliases |
 | 3 | Structured I/O | MUST | `TestFactor3StructuredIO` | PASS | internal/cmd/renderEnvelope splits inline-envelope (json/yaml) from flat tag-driven formats (csv/text/human, provenance via stderr footer); envelopeWithWarnings; TestAllDeclaredFormatsEmitOutput pins every declared format |
-| 4 | Structured Error Recovery | MUST | `TestFactor4Errors` | PASS | internal/errs/errs.go constructors; kit WrapRunE renderer |
+| 4 | Structured Error Recovery | MUST | `TestFactor4Errors` | PASS | internal/errs/errs.go constructors (incl. AIM_OVERLAY_INVALID, AIM_OVERLAY_NOT_FOUND); kit WrapRunE renderer |
 | 5 | Capability Contracts | MUST | `TestFactor5Contracts` | PASS | per-leaf cli.SetSideEffect/Idempotency/OutputSchema/Examples |
 | 6 | Preview & Explain | SHOULD | `TestFactor6Preview` | PASS | internal/cmd/refresh.go runRefreshDryRun; internal/cmd/query.go --explain |
 | 7 | Idempotency | MUST | `TestFactor7Idempotency` | PASS | aim.Cache TTL + ETag handling; cli.SetIdempotency(IdempotencyYes) per leaf |
-| 8 | State Transparency | MUST | `TestFactor8State` | PASS | cli.WithStatus + internal/status/*.go providers in cmd/aim/main.go |
+| 8 | State Transparency | MUST | `TestFactor8State` | PASS | cli.WithStatus + internal/status/*.go providers (incl. overlay) in cmd/aim/main.go |
 | 9 | Contextual Guidance | SHOULD | `TestFactor9Guidance` | PASS | internal/cmd/hints.go registerHints + installHintEmitter |
 | 10 | Resilient Delegation | MUST | `TestFactor10Delegation` | PASS | aim.SourceBreaker + ModelsDevSource.Fetch; status source-breaker provider |
-| 11 | Provenance | MUST | `TestFactor11Provenance` | PASS | internal/cmd/provenance.go provenanceFromCache / provenanceForRefresh |
+| 11 | Provenance | MUST | `TestFactor11Provenance` | PASS | internal/cmd/provenance.go provenanceFromCache / provenanceForRefresh; internal/cmd/overlay.go _meta.overlay |
 | 12 | Evolution Guarantees | MUST | `TestFactor12Evolution` | PASS | internal/apiversion/apiversion.go Negotiate; docs/schema-changelog.md |
 
 ## How to reproduce

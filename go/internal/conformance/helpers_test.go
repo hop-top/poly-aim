@@ -125,6 +125,7 @@ func newRoot(t *testing.T) *cli.Root {
 		Short:           "aim conformance test",
 		Accent:          "#7DFFB3",
 		DisableValidate: true,
+		Globals:         []cli.Flag{aimcmd.OverlayGlobal()},
 	}, cli.WithStatus(cli.StatusConfig{
 		ExtraEnvKeys: []string{"AIM_*", "XDG_*", "NO_COLOR", "GOWORK"},
 	}))
@@ -135,6 +136,7 @@ func newRoot(t *testing.T) *cli.Root {
 		aimcmd.ProvidersCmd(root),
 		aimcmd.RefreshCmd(root),
 		aimcmd.QueryCmd(root),
+		aimcmd.OverlayCmd(root),
 	)
 	if err := speccli.RegisterSpecCommand(root, apiversion.Current); err != nil {
 		t.Fatalf("register spec: %v", err)
