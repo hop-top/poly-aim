@@ -22,7 +22,7 @@ echo "    ok"
 
 echo "==> Rust"
 # First run compiles the crate + dev-deps (~30s cold); subsequent runs cached.
-( cd rs && cargo test --test query_vectors --test registry_vectors --quiet )
+( cd rs && cargo test --test query_vectors --test registry_vectors --test overlay_vectors --quiet )
 echo "    ok"
 
 echo "==> PHP"
