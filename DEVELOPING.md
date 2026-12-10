@@ -10,7 +10,7 @@ in [RELEASING.md](RELEASING.md).
 Pick the path that matches what you're touching:
 
 **Local (recommended for single-language work)** — install the toolchain
-you need: Go 1.26+, Python 3.11+ (`uv`), Node 22+ (with `--experimental-strip-types`),
+you need: Go 1.27+, Python 3.11+ (`uv`), Node 22+ (with `--experimental-strip-types`),
 Rust stable (`rustup`), PHP 8.3+ with Composer (`php/composer.json`
 sets the floor).
 

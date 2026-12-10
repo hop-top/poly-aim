@@ -5,6 +5,7 @@
 # (golangci-lint-action `version:`) — a drifted local version silently
 # disagrees with CI on findings.
 [tools]
-golangci-lint = "2.12.2"
+go = "1.27"
+golangci-lint = "2.15.0"
 shellcheck = "0.10"
 "npm:markdownlint-cli2" = "0.23.2"

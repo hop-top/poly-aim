@@ -31,7 +31,7 @@ lint lint-go:
 	@if command -v golangci-lint >/dev/null 2>&1; then \
 		cd go && golangci-lint run ./...; \
 	else \
-		echo "lint-go: golangci-lint not installed (CI uses v2.12.2); 'mise install' to enable"; \
+		echo "lint-go: golangci-lint not installed (CI uses v2.15.0); 'mise install' to enable"; \
 	fi
 
 smoke:
