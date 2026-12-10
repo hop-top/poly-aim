@@ -14,6 +14,7 @@ import (
 	"hop.top/aim/internal/apiversion"
 	"hop.top/aim/internal/cmd"
 	"hop.top/aim/internal/status"
+	"hop.top/kit/go/ai/toolspec"
 	speccli "hop.top/kit/go/ai/toolspec/cli"
 	"hop.top/kit/go/console/cli"
 	"hop.top/kit/go/console/output"
@@ -54,7 +55,9 @@ func main() {
 		cmd.QueryCmd(root),
 		cmd.OverlayCmd(root),
 	)
-	if err := speccli.RegisterSpecCommand(root, apiversion.Current); err != nil {
+	// Schema version is kit-owned (older kit echoes the label, newer kit
+	// ignores it); never pass aim's --api-version contract here.
+	if err := speccli.RegisterSpecCommand(root, toolspec.LatestSchemaVersion); err != nil {
 		fmt.Fprintln(os.Stderr, "aim: register spec command:", err)
 		os.Exit(1)
 	}

@@ -29,9 +29,9 @@ import (
 )
 
 const (
-	// Current is the MAJOR.MINOR pin aim emits on envelopes and the
-	// spec manifest today. Mirrors the constant passed to
-	// cli.RegisterSpecCommand in cmd/aim/main.go.
+	// Current is the MAJOR.MINOR pin aim emits on envelopes. It is aim's
+	// --api-version contract, distinct from kit's toolspec manifest
+	// schema version (toolspec.LatestSchemaVersion).
 	Current = "1.0"
 )
 

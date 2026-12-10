@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"hop.top/aim/internal/apiversion"
+	"hop.top/kit/go/ai/toolspec"
 )
 
 // TestFactor1Introspection verifies the Factor 1 contract: `aim spec`
@@ -35,8 +38,13 @@ func TestFactor1Introspection(t *testing.T) {
 	if got, _ := manifest["tool"].(string); got != "aim" {
 		t.Errorf("manifest.tool = %q, want \"aim\"", got)
 	}
-	if got, _ := manifest["schema_version"].(string); got != "1.0" {
-		t.Errorf("manifest.schema_version = %q, want \"1.0\"", got)
+	if got, _ := manifest["schema_version"].(string); got != toolspec.LatestSchemaVersion {
+		t.Errorf("manifest.schema_version = %q, want %q", got, toolspec.LatestSchemaVersion)
+	}
+
+	// Spec schema version is kit's, never aim's --api-version contract.
+	if got, _ := manifest["schema_version"].(string); got == apiversion.Current {
+		t.Errorf("manifest.schema_version = aim API version %q; must come from kit", got)
 	}
 
 	cmds, _ := manifest["commands"].([]any)
@@ -122,8 +130,8 @@ func TestFactor1Introspection(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout2), &probe); err != nil {
 		t.Fatalf("decode --version probe: %v\nstdout: %s", err, stdout2)
 	}
-	if got, _ := probe["schema_version"].(string); got != "1.0" {
-		t.Errorf("--version schema_version = %q, want \"1.0\"", got)
+	if got, _ := probe["schema_version"].(string); got != toolspec.LatestSchemaVersion {
+		t.Errorf("--version schema_version = %q, want %q", got, toolspec.LatestSchemaVersion)
 	}
 	if _, hasCmds := probe["commands"]; hasCmds {
 		t.Errorf("--version response leaked commands payload: %s", stdout2)
