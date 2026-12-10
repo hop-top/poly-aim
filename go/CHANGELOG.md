@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-alpha.7](https://github.com/hop-top/poly-aim/compare/aim/v0.1.0-alpha.6...aim/v0.1.0-alpha.7) (2026-12-10)
+
+
+### Features
+
+* **cli:** --overlay flag, AIM_OVERLAY, overlay show ([fb1f6de](https://github.com/hop-top/poly-aim/commit/fb1f6de177180b8fc8c1c5b7b936234e3fb7bf17))
+* **overlay:** local model overlay merged over catalog ([869904c](https://github.com/hop-top/poly-aim/commit/869904c230f375a1888488c45b739a2d1fa7583b))
+* **status:** overlay section ([6299970](https://github.com/hop-top/poly-aim/commit/62999705863bcf4534bd7b1e1869260362d88f35))
+
+
+### Bug Fixes
+
+* **spec:** use kit toolspec schema version, not aim api version ([872fa30](https://github.com/hop-top/poly-aim/commit/872fa309c6399b0253b73c52aaffcb84a0e7e20c))
+
 ## [0.1.0-alpha.6](https://github.com/hop-top/poly-aim/compare/aim/v0.1.0-alpha.5...aim/v0.1.0-alpha.6) (2026-09-30)
 
 
