@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"hop.top/aim/internal/apiversion"
 	"hop.top/aim/internal/cmd"
 	"hop.top/aim/internal/errs"
 	"hop.top/aim/internal/status"
+	"hop.top/kit/go/ai/toolspec"
 	speccli "hop.top/kit/go/ai/toolspec/cli"
 	"hop.top/kit/go/console/cli"
 	"hop.top/kit/go/console/output"
@@ -46,7 +46,7 @@ func newTestRoot(t *testing.T) *cli.Root {
 		cmd.RefreshCmd(root),
 		cmd.QueryCmd(root),
 	)
-	require.NoError(t, speccli.RegisterSpecCommand(root, apiversion.Current))
+	require.NoError(t, speccli.RegisterSpecCommand(root, toolspec.LatestSchemaVersion))
 	installAPIVersionGuard(root)
 	hardenCommandGroups(root.Cmd)
 	root.WrapRunE()
