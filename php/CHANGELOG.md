@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.2](https://github.com/hop-top/poly-aim/compare/aim-php/v0.1.0-alpha.1...aim-php/v0.1.0-alpha.2) (2026-12-10)
+
+
+### Features
+
+* **php:** local model overlay ([8eda55f](https://github.com/hop-top/poly-aim/commit/8eda55fa1984d8e1274515c547c282b35bc2ee27))
+
 ## [0.1.0-alpha.1](https://github.com/hop-top/poly-aim/compare/aim-php/v0.1.0-alpha.0...aim-php/v0.1.0-alpha.1) (2026-06-07)
 
 
