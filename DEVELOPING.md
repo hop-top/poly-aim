@@ -10,7 +10,7 @@ in [RELEASING.md](RELEASING.md).
 Pick the path that matches what you're touching:
 
 **Local (recommended for single-language work)** — install the toolchain
-you need: Go 1.27+, Python 3.11+ (`uv`), Node 22+ (with `--experimental-strip-types`),
+you need: Go 1.27+, Python 3.11+ (`uv`), Node 22+ (with `--experimental-strip-types`), pnpm,
 Rust stable (`rustup`), PHP 8.3+ with Composer (`php/composer.json`
 sets the floor).
 
@@ -37,7 +37,7 @@ Run any Make target inside the container:
 make dev-exec CMD="make test-all"
 ```
 
-Requires Docker. Auto-installs `@devcontainers/cli` via `npx` on first use.
+Requires Docker. Fetches `@devcontainers/cli` via `pnpm dlx` on first use.
 
 ## Make targets
 
