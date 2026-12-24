@@ -108,7 +108,7 @@ and routes to the appropriate per-ecosystem reusable workflow.
 |------------------|--------------------|-----------------------------------------------------|
 | `aim/v*`         | (mirror only)      | Subtree-push to `hop-top/aim`; proxy.golang.org + the hop.top vanity resolver serve from the mirror |
 | `aim-py/v*`      | `publish-py.yml`   | Build + publish to PyPI via token auth              |
-| `aim-ts/v*`      | `publish-ts.yml`   | `pnpm publish` to npm (aim's ts uses `--no-frozen-lockfile`) |
+| `aim-ts/v*`      | `publish-ts.yml`   | `pnpm publish` to npm                               |
 | `aim-rs/v*`      | `publish-rs.yml`   | `cargo publish` to crates.io                        |
 | `aim-php/v*`     | (mirror + notify)  | Subtree-push to mirror, then notify Packagist       |
 
