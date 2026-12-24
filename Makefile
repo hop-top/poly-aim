@@ -59,10 +59,10 @@ test-ts:
 
 # Lint via tsc strict mode. Local devDep first; falls back to global tsc.
 lint-ts: install-ts
-	cd ts && npx --no-install tsc --noEmit -p tsconfig.json
+	cd ts && pnpm exec tsc --noEmit -p tsconfig.json
 
 install-ts:
-	@[ -d ts/node_modules ] || ( cd ts && npm install --no-audit --no-fund )
+	@[ -d ts/node_modules ] || ( cd ts && pnpm install --frozen-lockfile )
 
 # --- Rust (cargo) ---
 
@@ -118,9 +118,9 @@ lint-docs: lint-md lint-yaml lint-sh
 #
 # release-please runs in CI on push to main. These targets are for
 # previewing what it WOULD do locally, before the actual workflow runs.
-# Requires npx (auto-installs release-please-action on first use).
+# Requires pnpm (pnpm dlx fetches release-please on first use).
 
-RELEASE_PLEASE := npx -y release-please@latest
+RELEASE_PLEASE := pnpm dlx release-please@latest
 RELEASE_CONFIG := .github/release-please-config.json
 RELEASE_MANIFEST := .github/.release-please-manifest.json
 RELEASE_REPO := hop-top/poly-aim
@@ -130,7 +130,7 @@ RELEASE_REPO := hop-top/poly-aim
 # it the GitHub API call fails before release-please can compute the
 # diff. Get a token with `gh auth token` if gh is installed.
 release-dry:
-	@command -v npx >/dev/null 2>&1 || { echo "release-dry: npx (node) required"; exit 1; }
+	@command -v pnpm >/dev/null 2>&1 || { echo "release-dry: pnpm required"; exit 1; }
 	@if [ -z "$$GITHUB_TOKEN" ]; then \
 		if command -v gh >/dev/null 2>&1; then \
 			tok=$$(gh auth token 2>/dev/null); \
@@ -174,10 +174,10 @@ lint-all: lint-go lint-py lint-ts lint-rs lint-php lint-docs
 # --- Devcontainer lifecycle ---
 #
 # Uses @devcontainers/cli (Microsoft's reference implementation).
-# Auto-installed on first use via npx; no global install required.
+# Fetched on first use via pnpm dlx; no global install required.
 # Requires Docker.
 
-DEVCONTAINER := npx -y @devcontainers/cli@latest
+DEVCONTAINER := pnpm dlx @devcontainers/cli@latest
 DEVCONTAINER_CONFIG := .devcontainer/devcontainer.json
 
 # dev-up builds (if needed) and starts the container. Idempotent —
