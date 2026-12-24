@@ -2,6 +2,7 @@
   "name": "@hop-top/aim",
   "version": "0.1.0-alpha.1",
   "type": "module",
+  "packageManager": "pnpm@12.10.1",
   "exports": "./src/index.ts",
   "scripts": {
     "test": "node --experimental-strip-types --test src/query_vectors.test.ts src/overlay_vectors.test.ts",

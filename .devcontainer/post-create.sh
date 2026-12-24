@@ -17,7 +17,9 @@ echo "==> Installing Python dependencies"
 (cd py && uv sync --extra test)
 
 echo "==> Installing TypeScript dependencies"
-(cd ts && npm install --no-audit --no-fund)
+# CI=true: pnpm refuses to purge a pre-existing node_modules without a
+# TTY, and postCreateCommand has none.
+(cd ts && CI=true pnpm install --frozen-lockfile)
 
 echo "==> Installing PHP dependencies"
 (cd php && composer install --no-interaction --no-progress)

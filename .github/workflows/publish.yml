@@ -31,10 +31,9 @@ jobs:
           ecosystem: ts
           package: "@hop-top/aim"
           mirror: hop-top/aim-ts
-          # aim's ts SDK is npm-native (no pnpm-lock.yaml, no build step
-          # — distributed as TypeScript source via package.json#exports).
-          # pnpm gracefully installs npm projects with --no-frozen-lockfile.
-          test-command: pnpm install --no-frozen-lockfile && pnpm test
+          # No build step: distributed as TypeScript source via
+          # package.json#exports.
+          test-command: pnpm install --frozen-lockfile && pnpm test
           build-command: "true"
         aim-py:
           dir: py
