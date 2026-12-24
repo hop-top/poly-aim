@@ -19,3 +19,7 @@ thiserror = "2"
 [dev-dependencies]
 tokio = { version = "1", features = ["full"] }
 wiremock = "0.6"
+
+# Backtraces keep file and line. For a debugger: CARGO_PROFILE_DEV_DEBUG=full
+[profile.dev]
+debug = "line-tables-only"
